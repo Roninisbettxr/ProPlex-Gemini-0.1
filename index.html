@@ -110,15 +110,23 @@
     </div>
   </div>
 
-  <script>
+    <script>
+    const userInput = document.getElementById("user-input");
+
+    userInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+
     async function sendMessage() {
-      const input = document.getElementById("user-input");
       const chatBox = document.getElementById("chat-box");
-      const message = input.value.trim();
+      const message = userInput.value.trim();
       if (!message) return;
 
       chatBox.innerHTML += `<div class="message"><strong>You:</strong> ${message}</div>`;
-      input.value = "";
+      userInput.value = "";
 
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -131,6 +139,7 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
   </script>
+
 
 </body>
 </html>
