@@ -249,85 +249,35 @@
   </div>
 
   <script>
-    const plusBtn = document.getElementById("plus-btn");
-    const uploadPopup = document.getElementById("upload-popup");
-    const uploadFilesOption = document.getElementById("upload-files-option");
-    const fileInput = document.getElementById("file-input");
-    const filePreviewContainer = document.getElementById("file-preview-container");
-    const userInput = document.getElementById("user-input");
-    const chatBox = document.getElementById("chat-box");
-
-    let attachedFiles = [];
-
-    plusBtn.addEventListener("click", function (event) {
-      event.stopPropagation();
-      uploadPopup.classList.toggle("open");
-    });
-
-    uploadFilesOption.addEventListener("click", function () {
-      uploadPopup.classList.remove("open");
-      fileInput.click();
-    });
-
-    fileInput.addEventListener("change", function () {
-      if (!fileInput.files.length) return;
-
-      Array.from(fileInput.files).forEach(file => {
-        attachedFiles.push(file);
-        const item = document.createElement("div");
-        item.className = "preview-item";
-
-        if (file.type.startsWith("image/")) {
-          const img = document.createElement("img");
-          img.src = URL.createObjectURL(file);
-          img.alt = file.name;
-          item.appendChild(img);
-        } else {
-          const label = document.createElement("span");
-          label.className = "preview-file-name";
-          label.textContent = file.name;
-          item.appendChild(label);
-        }
-
-        const removeBtn = document.createElement("button");
-        removeBtn.type = "button";
-        removeBtn.className = "remove-preview";
-        removeBtn.textContent = "×";
-        removeBtn.onclick = function () {
-          attachedFiles = attachedFiles.filter(f => f !== file);
-          item.remove();
-        };
-
-        item.appendChild(removeBtn);
-        filePreviewContainer.appendChild(item);
+       function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
-
-      fileInput.value = "";
-    });
-
-    document.addEventListener("click", function (event) {
-      if (!uploadPopup.contains(event.target) && event.target !== plusBtn) {
-        uploadPopup.classList.remove("open");
-      }
-    });
-
-    userInput.addEventListener("keydown", function (event) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        sendMessage();
-      }
-    });
+    }
 
     async function sendMessage() {
       const message = userInput.value.trim();
       if (!message && attachedFiles.length === 0) return;
 
+      const imageFiles = attachedFiles.filter(f => f.type.startsWith("image/"));
       const fileNames = attachedFiles.map(f => f.name).join(", ");
       const displayText = fileNames
         ? `${message}${message ? " " : ""}(${fileNames})`
         : message;
 
-      chatBox.innerHTML += `<div class="message"><strong>You:</strong> ${displayText}</div>`;
+      // Show message + thumbnail inside chat box
+      let previewHtml = "";
+      const imageDataUrls = [];
+      for (const imgFile of imageFiles) {
+        const dataUrl = await fileToBase64(imgFile);
+        imageDataUrls.push(dataUrl);
+        previewHtml += `<br><img src="${dataUrl}" style="max-width:180px; border-radius:6px; margin-top:6px;">`;
+      }
+
+      chatBox.innerHTML += `<div class="message"><strong>You:</strong> ${displayText}${previewHtml}</div>`;
       userInput.value = "";
       attachedFiles = [];
       filePreviewContainer.innerHTML = "";
@@ -335,7 +285,10 @@
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: displayText })
+        body: JSON.stringify({
+          message: message || "Describe this image.",
+          images: imageDataUrls
+        })
       });
 
       const data = await res.json();
