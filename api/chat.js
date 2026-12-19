@@ -20,7 +20,7 @@ export default async function handler(req, res) {
         "Authorization": `Bearer ${process.env.MIXROUTE_API_KEY}`
       },
       body: JSON.stringify({
-        model: "auto",
+        model: "gemini-3.5-flash-lite",
         messages: recentMessages
       })
     });
