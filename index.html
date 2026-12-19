@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Gemini Pixel 2</title>
+  <title>My AI Website</title>
   <style>
     body {
       background-color: #1f1e1e;
@@ -11,7 +11,6 @@
       padding: 20px;
     }
 
-    /* Shared style for both separated boxes */
     .box {
       width: 80%;
       max-width: 900px;
@@ -23,7 +22,6 @@
       color: #8d8d8d;
     }
 
-    /* Top Header Box */
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -42,7 +40,6 @@
       border-radius: 35px;
     }
 
-    /* Separate Chat Box */
     #chat-box {
       background-color: #1f1e1e;
       border-radius: 8px;
@@ -60,8 +57,68 @@
     }
 
     .input-row {
+      position: relative;
       display: flex;
+      align-items: center;
       gap: 10px;
+    }
+
+    #plus-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      background-color: #3a3939;
+      color: #ffffff;
+      font-size: 22px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    #plus-btn:hover {
+      background-color: #4d4c4c;
+    }
+
+    #upload-popup {
+      display: none;
+      position: absolute;
+      bottom: 50px;
+      left: 0;
+      background-color: #2c2b2b;
+      border: 1px solid #444343;
+      border-radius: 8px;
+      padding: 8px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+      z-index: 10;
+      min-width: 160px;
+    }
+
+    #upload-popup.open {
+      display: block;
+    }
+
+    #upload-popup button {
+      width: 100%;
+      text-align: left;
+      background-color: transparent;
+      color: #f0f0f0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-weight: normal;
+      font-size: 14px;
+    }
+
+    #upload-popup button:hover {
+      background-color: #3f3e3e;
+    }
+
+    #file-input {
+      display: none;
     }
 
     #user-input {
@@ -74,7 +131,7 @@
       font-size: 14px;
     }
 
-    button {
+    #send-btn {
       padding: 10px 20px;
       border: none;
       border-radius: 6px;
@@ -84,14 +141,13 @@
       font-weight: bold;
     }
 
-    button:hover {
+    #send-btn:hover {
       background-color: #357abd;
     }
   </style>
 </head>
 <body>
 
-  <!-- BOX 1: Images Only -->
   <div id="container" class="box">
     <div class="top-bar">
       <img src="Gemini.png" alt="Logo" class="logo-img">
@@ -99,18 +155,52 @@
     </div>
   </div>
 
-  <!-- BOX 2: Separate Chat Box -->
   <div id="chat-container" class="box">
     <div id="chat-box"></div>
 
     <div class="input-row">
+      <button type="button" id="plus-btn" title="More options">+</button>
+
+      <div id="upload-popup">
+        <button type="button" id="upload-files-option">Upload Files</button>
+      </div>
+
+      <input type="file" id="file-input" multiple>
       <input type="text" id="user-input" placeholder="Ask the AI something...">
-      <button onclick="sendMessage()">Send</button>
+      <button type="button" id="send-btn" onclick="sendMessage()">Send</button>
     </div>
   </div>
 
   <script>
+    const plusBtn = document.getElementById("plus-btn");
+    const uploadPopup = document.getElementById("upload-popup");
+    const uploadFilesOption = document.getElementById("upload-files-option");
+    const fileInput = document.getElementById("file-input");
     const userInput = document.getElementById("user-input");
+    const chatBox = document.getElementById("chat-box");
+
+    plusBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      uploadPopup.classList.toggle("open");
+    });
+
+    uploadFilesOption.addEventListener("click", function () {
+      uploadPopup.classList.remove("open");
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", function () {
+      if (!fileInput.files.length) return;
+      const names = Array.from(fileInput.files).map(file => file.name).join(", ");
+      chatBox.innerHTML += `<div class="message"><strong>Selected files:</strong> ${names}</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!uploadPopup.contains(event.target) && event.target !== plusBtn) {
+        uploadPopup.classList.remove("open");
+      }
+    });
 
     userInput.addEventListener("keydown", function (event) {
       if (event.key === "Enter") {
@@ -120,7 +210,6 @@
     });
 
     async function sendMessage() {
-      const chatBox = document.getElementById("chat-box");
       const message = userInput.value.trim();
       if (!message) return;
 
