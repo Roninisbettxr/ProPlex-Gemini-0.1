@@ -4,16 +4,14 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { message, images = [] } = req.body;
+    const { messages } = req.body;
 
-    // Build message content: text + any uploaded images
-    const content = [{ type: "text", text: message || "Describe this image." }];
-    for (const imgUrl of images) {
-      content.push({
-        type: "image_url",
-        image_url: { url: imgUrl }
-      });
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return res.status(400).json({ error: "No messages provided." });
     }
+
+    // Keep the most recent 12 messages so long chats stay fast
+    const recentMessages = messages.slice(-12);
 
     const response = await fetch("https://api.mixroute.ai/v1/chat/completions", {
       method: "POST",
@@ -22,17 +20,24 @@ export default async function handler(req, res) {
         "Authorization": `Bearer ${process.env.MIXROUTE_API_KEY}`
       },
       body: JSON.stringify({
-        model: "gemini-3.5-flash-lite", // Note: must be a vision-capable model if not using auto
-        messages: [{ role: "user", content }]
+        model: "auto",
+        messages: recentMessages
       })
     });
 
     const data = await response.json();
     if (!response.ok) {
-      return res.status(response.status).json({ error: data.error?.message || "MixRoute error" });
+      return res.status(response.status).json({
+        error: data.error?.message || "MixRoute error"
+      });
     }
 
-    return res.status(200).json({ reply: data.choices[0].message.content });
+    const reply = data.choices?.[0]?.message?.content;
+    if (!reply) {
+      return res.status(500).json({ error: "Empty response from MixRoute." });
+    }
+
+    return res.status(200).json({ reply });
   } catch (err) {
     return res.status(500).json({ error: "Something went wrong talking to MixRoute." });
   }
