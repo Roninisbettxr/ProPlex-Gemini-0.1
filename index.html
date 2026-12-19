@@ -1,83 +1,130 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My AI Website</title>
+  <style>
+    body {
+      background-color: #1f1e1e;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
 
+    #container {
+      width: 80%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #2c2b2b;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      color: #8d8d8d;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .logo-img {
+      width: 45%;
+      height: auto;
+      border-radius: 10px;
+    }
+
+    .profile-img {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    #chat-box {
+      background-color: #1f1e1e;
+      border-radius: 8px;
+      padding: 15px;
+      min-height: 200px;
+      max-height: 400px;
+      overflow-y: auto;
+      margin-bottom: 15px;
+      color: #e0e0e0;
+    }
+
+    .message {
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    #user-input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      background-color: #1f1e1e;
+      color: #ffffff;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      background-color: #4a90e2;
+      color: #ffffff;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: #357abd;
+    }
+  </style>
+</head>
 <body>
 
-<div id="container">     
+  <div id="container">
+    <div class="top-bar">
+      <img src="Gemini.png" alt="Logo" class="logo-img">
+      <img src="Profile.png" alt="Profile Picture" class="profile-img">
+    </div>
 
-<img src="Gemini.png" alt="Your Image" style="width:50%; border-radius: 10px; height:10%">
+    <div id="chat-box"></div>
 
+    <div class="input-row">
+      <input type="text" id="user-input" placeholder="Ask the AI something...">
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
 
-<img src="Profile.png" alt="Your Image" style="width:18%; border-radius: 35px; height:10%; margin-left: 30%;">
+  <script>
+    async function sendMessage() {
+      const input = document.getElementById("user-input");
+      const chatBox = document.getElementById("chat-box");
+      const message = input.value.trim();
+      if (!message) return;
 
+      chatBox.innerHTML += `<div class="message"><strong>You:</strong> ${message}</div>`;
+      input.value = "";
 
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message })
+      });
 
-
-
-</div>
-
-
-
-
-
-
+      const data = await res.json();
+      chatBox.innerHTML += `<div class="message"><strong>AI:</strong> ${data.reply || data.error}</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+  </script>
 
 </body>
-
-
 </html>
-<style>
-body{
-    background-color: #1f1e1e;
-    font-family: Arial, sans-serif;
-
-
-
-
-
-
-
-
-
-
-
-
-}
-
-
-#container{
-    width: 80%;
-    margin: 0 auto;
-    padding: 20px;
-    background-color: #2c2b2b;
-    border-radius: 10px;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-    color: #8d8d8d;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-</style>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
