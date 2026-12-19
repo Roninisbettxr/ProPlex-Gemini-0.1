@@ -22,7 +22,7 @@ export default async function handler(req, res) {
         "Authorization": `Bearer ${process.env.MIXROUTE_API_KEY}`
       },
       body: JSON.stringify({
-        model: "auto", // Note: must be a vision-capable model if not using auto
+        model: "gemini-3.5-flash-lite", // Note: must be a vision-capable model if not using auto
         messages: [{ role: "user", content }]
       })
     });
