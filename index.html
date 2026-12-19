@@ -257,6 +257,7 @@
     const chatBox = document.getElementById("chat-box");
 
     let attachedFiles = [];
+    let conversationHistory = [];
 
     plusBtn.addEventListener("click", function (event) {
       event.stopPropagation();
@@ -271,8 +272,9 @@
     fileInput.addEventListener("change", function () {
       if (!fileInput.files.length) return;
 
-      Array.from(fileInput.files).forEach(file => {
+      Array.from(fileInput.files).forEach((file) => {
         attachedFiles.push(file);
+
         const item = document.createElement("div");
         item.className = "preview-item";
 
@@ -293,7 +295,7 @@
         removeBtn.className = "remove-preview";
         removeBtn.textContent = "×";
         removeBtn.onclick = function () {
-          attachedFiles = attachedFiles.filter(f => f !== file);
+          attachedFiles = attachedFiles.filter((f) => f !== file);
           item.remove();
         };
 
@@ -326,41 +328,89 @@
       });
     }
 
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
     async function sendMessage() {
       const message = userInput.value.trim();
       if (!message && attachedFiles.length === 0) return;
 
-      const imageFiles = attachedFiles.filter(f => f.type.startsWith("image/"));
-      const fileNames = attachedFiles.map(f => f.name).join(", ");
-      const displayText = fileNames
-        ? `${message}${message ? " " : ""}(${fileNames})`
+      const imageFiles = attachedFiles.filter((f) => f.type.startsWith("image/"));
+      const nonImageFiles = attachedFiles.filter((f) => !f.type.startsWith("image/"));
+      const allFileNames = attachedFiles.map((f) => f.name).join(", ");
+
+      const displayText = allFileNames
+        ? `${message}${message ? " " : ""}(${allFileNames})`
         : message;
 
       let previewHtml = "";
       const imageDataUrls = [];
+
       for (const imgFile of imageFiles) {
         const dataUrl = await fileToBase64(imgFile);
         imageDataUrls.push(dataUrl);
         previewHtml += `<br><img src="${dataUrl}" style="max-width:180px; border-radius:6px; margin-top:6px;">`;
       }
 
-      chatBox.innerHTML += `<div class="message"><strong>You:</strong> ${displayText}${previewHtml}</div>`;
+      chatBox.innerHTML += `<div class="message"><strong>You:</strong> ${escapeHtml(displayText)}${previewHtml}</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
       userInput.value = "";
       attachedFiles = [];
       filePreviewContainer.innerHTML = "";
 
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: message || "Describe this image.",
-          images: imageDataUrls
-        })
+      const nonImageNote = nonImageFiles.length
+        ? `\n[Attached files: ${nonImageFiles.map((f) => f.name).join(", ")}]`
+        : "";
+
+      const userContent = [
+        {
+          type: "text",
+          text: (message || "Describe this image.") + nonImageNote
+        }
+      ];
+
+      for (const imgUrl of imageDataUrls) {
+        userContent.push({
+          type: "image_url",
+          image_url: { url: imgUrl }
+        });
+      }
+
+      conversationHistory.push({
+        role: "user",
+        content: userContent
       });
 
-      const data = await res.json();
-      chatBox.innerHTML += `<div class="message"><strong>AI:</strong> ${data.reply || data.error}</div>`;
-      chatBox.scrollTop = chatBox.scrollHeight;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: conversationHistory })
+        });
+
+        const data = await res.json();
+        const replyText = data.reply || data.error || "No response received.";
+
+        chatBox.innerHTML += `<div class="message"><strong>AI:</strong> ${escapeHtml(replyText)}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        if (data.reply) {
+          conversationHistory.push({
+            role: "assistant",
+            content: data.reply
+          });
+        } else {
+          conversationHistory.pop();
+        }
+      } catch (err) {
+        conversationHistory.pop();
+        chatBox.innerHTML += `<div class="message"><strong>AI:</strong> Network error talking to /api/chat.</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
     }
   </script>
 
