@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>gemini 1.2</title>
+  <title>Gemini Pixel 2</title>
   <style>
     body {
       background-color: #1f1e1e;
@@ -11,6 +11,7 @@
       padding: 20px;
     }
 
+    /* Shared style for both separated boxes */
     .box {
       width: 80%;
       max-width: 900px;
@@ -22,6 +23,7 @@
       color: #8d8d8d;
     }
 
+    /* Top Header Box */
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -39,10 +41,57 @@
       height: auto;
       border-radius: 35px;
     }
+
+    /* Separate Chat Box */
+    #chat-box {
+      background-color: #1f1e1e;
+      border-radius: 8px;
+      padding: 15px;
+      min-height: 250px;
+      max-height: 400px;
+      overflow-y: auto;
+      margin-bottom: 15px;
+      color: #e0e0e0;
+    }
+
+    .message {
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    #user-input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      background-color: #1f1e1e;
+      color: #ffffff;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      background-color: #4a90e2;
+      color: #ffffff;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: #357abd;
+    }
   </style>
 </head>
 <body>
 
+  <!-- BOX 1: Images Only -->
   <div id="container" class="box">
     <div class="top-bar">
       <img src="Gemini.png" alt="Logo" class="logo-img">
@@ -50,12 +99,17 @@
     </div>
   </div>
 
-</body>
-</html>
+  <!-- BOX 2: Separate Chat Box -->
+  <div id="chat-container" class="box">
+    <div id="chat-box"></div>
 
+    <div class="input-row">
+      <input type="text" id="user-input" placeholder="Ask the AI something...">
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
 
-
-    <script>
+  <script>
     const userInput = document.getElementById("user-input");
 
     userInput.addEventListener("keydown", function (event) {
@@ -84,11 +138,6 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
   </script>
-
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
 
 </body>
 </html>
