@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>My AI Website</title>
+  <title>Gemini Pixel 2</title>
   <style>
     body {
       background-color: #1f1e1e;
@@ -109,6 +109,8 @@
       color: #f0f0f0;
       padding: 10px 12px;
       border-radius: 6px;
+      border: none;
+      cursor: pointer;
       font-weight: normal;
       font-size: 14px;
     }
@@ -121,12 +123,82 @@
       display: none;
     }
 
+    /* Wrapper that looks like the input bar and holds previews + text input */
+    .input-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background-color: #1f1e1e;
+      border-radius: 6px;
+      padding: 6px 10px;
+      min-height: 28px;
+    }
+
+    #file-preview-container {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preview-item {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      background-color: #2c2b2b;
+      border: 1px solid #444343;
+      border-radius: 6px;
+      padding: 3px;
+      color: #e0e0e0;
+      font-size: 12px;
+    }
+
+    .preview-item img {
+      width: 34px;
+      height: 34px;
+      object-fit: cover;
+      border-radius: 4px;
+      display: block;
+    }
+
+    .preview-file-name {
+      padding: 4px 6px;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .remove-preview {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: #555;
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      line-height: 16px;
+      text-align: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .remove-preview:hover {
+      background-color: #e24a4a;
+    }
+
     #user-input {
       flex: 1;
-      padding: 10px;
-      border-radius: 6px;
+      min-width: 120px;
+      padding: 4px 0;
       border: none;
-      background-color: #1f1e1e;
+      outline: none;
+      background-color: transparent;
       color: #ffffff;
       font-size: 14px;
     }
@@ -166,7 +238,12 @@
       </div>
 
       <input type="file" id="file-input" multiple>
-      <input type="text" id="user-input" placeholder="Ask the AI something...">
+
+      <div class="input-wrapper">
+        <div id="file-preview-container"></div>
+        <input type="text" id="user-input" placeholder="Ask the AI something...">
+      </div>
+
       <button type="button" id="send-btn" onclick="sendMessage()">Send</button>
     </div>
   </div>
@@ -176,8 +253,11 @@
     const uploadPopup = document.getElementById("upload-popup");
     const uploadFilesOption = document.getElementById("upload-files-option");
     const fileInput = document.getElementById("file-input");
+    const filePreviewContainer = document.getElementById("file-preview-container");
     const userInput = document.getElementById("user-input");
     const chatBox = document.getElementById("chat-box");
+
+    let attachedFiles = [];
 
     plusBtn.addEventListener("click", function (event) {
       event.stopPropagation();
@@ -191,9 +271,38 @@
 
     fileInput.addEventListener("change", function () {
       if (!fileInput.files.length) return;
-      const names = Array.from(fileInput.files).map(file => file.name).join(", ");
-      chatBox.innerHTML += `<div class="message"><strong>Selected files:</strong> ${names}</div>`;
-      chatBox.scrollTop = chatBox.scrollHeight;
+
+      Array.from(fileInput.files).forEach(file => {
+        attachedFiles.push(file);
+        const item = document.createElement("div");
+        item.className = "preview-item";
+
+        if (file.type.startsWith("image/")) {
+          const img = document.createElement("img");
+          img.src = URL.createObjectURL(file);
+          img.alt = file.name;
+          item.appendChild(img);
+        } else {
+          const label = document.createElement("span");
+          label.className = "preview-file-name";
+          label.textContent = file.name;
+          item.appendChild(label);
+        }
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "remove-preview";
+        removeBtn.textContent = "×";
+        removeBtn.onclick = function () {
+          attachedFiles = attachedFiles.filter(f => f !== file);
+          item.remove();
+        };
+
+        item.appendChild(removeBtn);
+        filePreviewContainer.appendChild(item);
+      });
+
+      fileInput.value = "";
     });
 
     document.addEventListener("click", function (event) {
@@ -211,15 +320,22 @@
 
     async function sendMessage() {
       const message = userInput.value.trim();
-      if (!message) return;
+      if (!message && attachedFiles.length === 0) return;
 
-      chatBox.innerHTML += `<div class="message"><strong>You:</strong> ${message}</div>`;
+      const fileNames = attachedFiles.map(f => f.name).join(", ");
+      const displayText = fileNames
+        ? `${message}${message ? " " : ""}(${fileNames})`
+        : message;
+
+      chatBox.innerHTML += `<div class="message"><strong>You:</strong> ${displayText}</div>`;
       userInput.value = "";
+      attachedFiles = [];
+      filePreviewContainer.innerHTML = "";
 
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message })
+        body: JSON.stringify({ message: displayText })
       });
 
       const data = await res.json();
